@@ -1,0 +1,921 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>ProcXFind Web</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b0e13;
+      --surface: #11151d;
+      --surface-2: #171d27;
+      --surface-3: #202938;
+      --line: #252e3d;
+      --text: #edf2fb;
+      --muted: #8995a9;
+      --dim: #657187;
+      --accent: #93a0ff;
+      --accent-strong: #7585ff;
+      --accent-wash: #222b4a;
+      --green: #5cdaa2;
+      --amber: #f2bd62;
+      --red: #ff7888;
+      --shadow: 0 20px 60px #0008;
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f2f4f8;
+      --surface: #fff;
+      --surface-2: #f7f8fb;
+      --surface-3: #e9edf4;
+      --line: #dde2ec;
+      --text: #19202d;
+      --muted: #626e81;
+      --dim: #79869b;
+      --accent: #5264da;
+      --accent-strong: #4456ca;
+      --accent-wash: #edf0ff;
+      --green: #168b5b;
+      --amber: #a96d00;
+      --red: #c52d48;
+      --shadow: 0 20px 60px #27314922;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 14px/1.45 Inter, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 2px solid var(--accent); outline-offset: 2px;
+    }
+    .topbar {
+      height: 66px; display: flex; align-items: center; gap: 16px;
+      padding: 0 26px; border-bottom: 1px solid var(--line);
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      position: sticky; top: 0; z-index: 20; backdrop-filter: blur(18px);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; min-width: 232px; }
+    .brand-mark {
+      width: 34px; height: 34px; display: grid; place-items: center;
+      color: #0c1018; background: var(--accent); border-radius: 11px;
+      font-size: 15px; font-weight: 850; letter-spacing: -1px;
+    }
+    .brand-name { font-size: 15px; font-weight: 750; letter-spacing: -.3px; }
+    .brand-sub { color: var(--muted); font-size: 9px; letter-spacing: 1.25px; margin-top: 1px; }
+    .crumb { color: var(--muted); font-size: 12px; }
+    .top-spacer { flex: 1; }
+    .top-search {
+      width: min(290px, 24vw); height: 36px; border: 1px solid var(--line);
+      border-radius: 9px; padding: 0 11px; background: var(--surface-2);
+      color: var(--text);
+    }
+    .shortcut { color: var(--dim); font-size: 11px; }
+    .icon-button, .button, .select {
+      min-height: 36px; border: 1px solid var(--line); border-radius: 9px;
+      background: var(--surface-2); padding: 0 12px; cursor: pointer;
+      transition: .16s ease;
+    }
+    .icon-button:hover, .button:hover, .select:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .button.primary {
+      color: #0b0e13; border-color: transparent; background: var(--accent);
+      font-weight: 700;
+    }
+    .button.primary:hover { background: var(--accent-strong); }
+    .button.small { min-height: 31px; padding: 0 10px; font-size: 12px; }
+    .live-indicator { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; white-space: nowrap; }
+    .live-dot { width: 7px; height: 7px; border-radius: 99px; background: var(--green); box-shadow: 0 0 12px var(--green); }
+    .layout { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: calc(100vh - 66px); padding-bottom: 64px; }
+    .sidebar { padding: 21px 13px 18px; border-right: 1px solid var(--line); background: var(--surface); }
+    .nav-caption { margin: 16px 9px 7px; color: var(--dim); font-size: 9px; letter-spacing: 1.2px; font-weight: 750; }
+    .nav-item {
+      display: flex; align-items: center; gap: 11px; width: 100%; min-height: 39px;
+      margin: 2px 0; padding: 0 11px; border: 0; border-radius: 9px;
+      background: transparent; color: var(--muted); text-align: left; cursor: pointer;
+    }
+    .nav-item:hover { background: var(--surface-2); color: var(--text); }
+    .nav-item.active { background: var(--accent-wash); color: var(--accent); font-weight: 650; }
+    .nav-glyph { width: 21px; color: inherit; font-size: 11px; font-weight: 800; text-align: center; }
+    .sidebar-footer {
+      position: sticky; top: calc(100vh - 122px); margin: 32px 1px 0;
+      border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2);
+      padding: 11px 12px;
+    }
+    .sidebar-footer strong { display: block; font-size: 10px; letter-spacing: .7px; }
+    .sidebar-footer span { display: block; margin-top: 4px; color: var(--green); font-size: 11px; }
+    main { min-width: 0; padding: 29px clamp(20px, 3vw, 44px) 40px; }
+    .page { display: none; max-width: 1440px; margin: 0 auto; }
+    .page.active { display: block; animation: enter .22s ease both; }
+    @keyframes enter { from { opacity: .4; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .page-head { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-bottom: 22px; }
+    .eyebrow { color: var(--accent); font-size: 10px; font-weight: 750; letter-spacing: 1.3px; text-transform: uppercase; }
+    h1 { margin: 5px 0 4px; font-size: clamp(25px, 3vw, 34px); line-height: 1.15; letter-spacing: -1.3px; }
+    .subtitle { margin: 0; color: var(--muted); }
+    .actions { display: flex; align-items: center; gap: 9px; }
+    .metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; margin-bottom: 15px; }
+    .card {
+      min-width: 0; border: 1px solid var(--line); border-radius: 13px;
+      background: var(--surface); box-shadow: 0 5px 22px #0000000b;
+    }
+    .metric { padding: 17px 18px 15px; position: relative; overflow: hidden; }
+    .metric::after {
+      content: ""; position: absolute; width: 90px; height: 90px; right: -38px; top: -48px;
+      border-radius: 50%; background: color-mix(in srgb, var(--metric-color, var(--accent)) 13%, transparent);
+    }
+    .metric-label { color: var(--muted); font-size: 10px; font-weight: 750; letter-spacing: .8px; text-transform: uppercase; }
+    .metric-value { margin-top: 9px; font-size: 29px; font-weight: 760; letter-spacing: -1px; }
+    .metric-foot { margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .metric-value.accent { color: var(--accent); }
+    .metric-value.green { color: var(--green); }
+    .metric-value.amber { color: var(--amber); }
+    .split { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(260px, .9fr); gap: 14px; margin: 14px 0; }
+    .panel { padding: 17px 18px; }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+    .panel-title { font-weight: 700; letter-spacing: -.15px; }
+    .panel-note { color: var(--muted); font-size: 11px; }
+    .chart-wrap { height: 178px; position: relative; }
+    canvas { width: 100%; height: 100%; display: block; }
+    .memory-overview { display: flex; align-items: center; gap: 17px; padding: 4px 0 13px; }
+    .ring {
+      width: 94px; height: 94px; flex: 0 0 94px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: conic-gradient(var(--accent) var(--memory-angle, 0deg), var(--surface-3) 0);
+      position: relative;
+    }
+    .ring::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--surface); }
+    .ring strong { z-index: 1; font-size: 19px; }
+    .memory-numbers { display: grid; gap: 8px; }
+    .memory-numbers div { color: var(--muted); font-size: 11px; }
+    .memory-numbers strong { color: var(--text); font-size: 13px; }
+    .volume-mini { display: grid; gap: 10px; margin-top: 6px; }
+    .volume-line { display: grid; grid-template-columns: 42px 1fr auto; align-items: center; gap: 9px; font-size: 11px; }
+    .progress { height: 6px; border-radius: 9px; background: var(--surface-3); overflow: hidden; }
+    .progress > i { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+    .table-card { overflow: hidden; }
+    .table-card .panel-head { padding: 16px 18px 0; }
+    .table-wrap { overflow: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
+    th { padding: 11px 15px; color: var(--muted); border-bottom: 1px solid var(--line); font-size: 9px; letter-spacing: .7px; font-weight: 750; }
+    th button { border: 0; padding: 0; color: inherit; background: none; font-size: inherit; letter-spacing: inherit; cursor: pointer; }
+    td { padding: 11px 15px; border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent); font-size: 12px; }
+    tbody tr:hover { background: var(--surface-2); }
+    tbody tr { cursor: pointer; }
+    .proc-name { display: flex; align-items: center; gap: 9px; font-weight: 600; }
+    .proc-icon { display: grid; place-items: center; width: 25px; height: 25px; border: 1px solid var(--line); border-radius: 7px; color: var(--accent); background: var(--surface-2); font-size: 10px; }
+    .status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 99px; background: var(--accent-wash); color: var(--accent); font-size: 10px; }
+    .status-pill::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+    .toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-bottom: 14px; }
+    .input, .select { min-height: 38px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); color: var(--text); padding: 0 11px; }
+    .input { min-width: 220px; flex: 1; }
+    .select { cursor: pointer; }
+    .table-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 15px; color: var(--muted); font-size: 11px; }
+    .pager { display: flex; gap: 6px; }
+    .pager button { min-height: 29px; }
+    .empty-state { padding: 32px; text-align: center; color: var(--muted); }
+    .storage-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .drive-card { padding: 19px; }
+    .drive-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 17px; }
+    .drive-label { font-size: 15px; font-weight: 700; }
+    .drive-mount { color: var(--muted); font-size: 11px; margin-top: 3px; }
+    .drive-percent { color: var(--accent); font-size: 20px; font-weight: 750; }
+    .drive-usage { display: flex; justify-content: space-between; margin: 10px 0 0; color: var(--muted); font-size: 11px; }
+    .activity-list { display: grid; gap: 0; }
+    .activity-item { display: grid; grid-template-columns: 12px 1fr auto; gap: 12px; align-items: start; padding: 13px 0; border-bottom: 1px solid var(--line); }
+    .activity-mark { width: 8px; height: 8px; margin-top: 5px; border-radius: 50%; background: var(--accent); }
+    .activity-message { font-size: 12px; }
+    .activity-time { color: var(--muted); font-size: 10px; }
+    .terminal { background: #090c11; color: #d4dbea; border-radius: 11px; padding: 17px; min-height: 350px; font: 12px/1.7 Consolas, "Courier New", monospace; }
+    .terminal-output { min-height: 280px; white-space: pre-wrap; overflow-wrap: anywhere; color: #aab6ca; }
+    .terminal-prompt { display: flex; gap: 9px; align-items: center; color: var(--green); }
+    .terminal-prompt input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: #fff; font: inherit; }
+    .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 15px 0; border-bottom: 1px solid var(--line); }
+    .setting-row:last-child { border: 0; }
+    .setting-name { font-weight: 650; }
+    .setting-detail { margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .toggle { width: 40px; height: 22px; position: relative; border: 0; border-radius: 99px; background: var(--surface-3); cursor: pointer; }
+    .toggle::after { content: ""; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: white; transition: .16s; }
+    .toggle[aria-checked="true"] { background: var(--accent-strong); }
+    .toggle[aria-checked="true"]::after { transform: translateX(18px); }
+    .taskbar {
+      position: fixed; z-index: 30; bottom: 0; left: 0; right: 0; height: 58px;
+      display: flex; align-items: center; gap: 8px; padding: 0 17px;
+      border-top: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 94%, transparent);
+      backdrop-filter: blur(20px);
+    }
+    .task-button { width: 37px; height: 37px; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; cursor: pointer; }
+    .task-button:hover, .task-button.selected { background: var(--surface-3); }
+    #startButton { background: var(--accent-wash); color: var(--accent); font-weight: 800; }
+    .task-divider { width: 1px; height: 23px; margin: 0 4px; background: var(--line); }
+    .task-title { color: var(--muted); font-size: 11px; }
+    .task-spacer { flex: 1; }
+    .task-clock { text-align: right; font-size: 11px; line-height: 1.35; }
+    .task-clock span { display: block; color: var(--muted); font-size: 10px; }
+    .floating-menu, .palette {
+      position: fixed; z-index: 40; width: min(430px, calc(100vw - 24px));
+      border: 1px solid var(--line); border-radius: 16px; background: var(--surface);
+      box-shadow: var(--shadow); padding: 17px;
+    }
+    .floating-menu { left: 13px; bottom: 68px; }
+    .menu-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 13px; }
+    .menu-apps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 13px 0; }
+    .menu-app { display: grid; justify-items: center; gap: 7px; padding: 12px 4px; border: 1px solid transparent; border-radius: 11px; background: transparent; color: var(--muted); cursor: pointer; font-size: 11px; }
+    .menu-app:hover { border-color: var(--line); background: var(--surface-2); color: var(--text); }
+    .menu-icon { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 11px; background: var(--accent-wash); color: var(--accent); font-weight: 800; }
+    .palette-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: start center; padding-top: min(18vh, 150px); background: #05070ab8; }
+    .palette { position: relative; width: min(570px, calc(100vw - 24px)); padding: 10px; }
+    .palette input { width: 100%; height: 46px; padding: 0 12px; border: 0; border-bottom: 1px solid var(--line); outline: 0; background: transparent; color: var(--text); }
+    .command-list { max-height: 340px; overflow: auto; padding-top: 7px; }
+    .command { display: flex; justify-content: space-between; width: 100%; padding: 11px 10px; border: 0; border-radius: 8px; background: transparent; text-align: left; cursor: pointer; }
+    .command:hover { background: var(--accent-wash); }
+    .command small { color: var(--muted); }
+    .toast-stack { position: fixed; z-index: 70; top: 78px; right: 20px; display: grid; gap: 8px; }
+    .toast { min-width: 230px; max-width: 370px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow); animation: enter .18s ease; }
+    dialog { width: min(500px, calc(100vw - 30px)); border: 1px solid var(--line); border-radius: 15px; background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+    dialog::backdrop { background: #05070ab8; backdrop-filter: blur(3px); }
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; margin: 17px 0; }
+    .detail-cell { padding: 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); }
+    .detail-cell span { display: block; color: var(--muted); font-size: 10px; }
+    .detail-cell strong { display: block; margin-top: 4px; overflow-wrap: anywhere; }
+    .hidden { display: none !important; }
+    @media (max-width: 1000px) {
+      .layout { grid-template-columns: 70px minmax(0, 1fr); }
+      .sidebar { padding-inline: 9px; }
+      .nav-caption, .nav-label, .sidebar-footer, .brand-copy { display: none; }
+      .brand { min-width: 0; justify-content: center; }
+      .nav-item { justify-content: center; padding: 0; }
+      .nav-glyph { font-size: 13px; }
+      .split { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      .topbar { height: 58px; padding: 0 12px; gap: 9px; }
+      .brand { min-width: 0; }
+      .brand-sub, .crumb, .top-search, .shortcut, .live-indicator { display: none; }
+      .layout { grid-template-columns: 1fr; min-height: calc(100vh - 58px); }
+      .sidebar { position: fixed; z-index: 19; bottom: 58px; left: 0; right: 0; height: 54px; display: flex; align-items: center; gap: 3px; padding: 5px 7px; border: 0; border-top: 1px solid var(--line); }
+      .sidebar .nav-caption, .sidebar .sidebar-footer { display: none; }
+      .nav-item { flex: 1; min-width: 0; min-height: 40px; gap: 4px; flex-direction: column; font-size: 9px; }
+      .nav-label { display: block; overflow: hidden; max-width: 100%; text-overflow: ellipsis; }
+      .nav-glyph { width: auto; }
+      main { padding: 22px 13px 30px; }
+      .page-head { align-items: start; flex-direction: column; }
+      .actions { width: 100%; }
+      .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .metric { padding: 13px; }
+      .metric-value { font-size: 24px; }
+      .storage-grid { grid-template-columns: 1fr; }
+      .taskbar { height: 58px; }
+      .task-title, .task-divider, #taskSearch { display: none; }
+      .sidebar { bottom: 58px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">PX</div>
+      <div class="brand-copy">
+        <div class="brand-name">ProcXFind</div>
+        <div class="brand-sub">LOCAL SYSTEM INTELLIGENCE</div>
+      </div>
+    </div>
+    <div class="crumb" id="breadcrumb">Overview <span aria-hidden="true">/</span> Dashboard</div>
+    <div class="top-spacer"></div>
+    <input class="top-search" id="globalSearch" type="search" placeholder="Search processes…" aria-label="Search processes">
+    <span class="shortcut">Ctrl K</span>
+    <button class="icon-button" id="paletteButton" title="Open command palette (Ctrl+K)">⌘ K</button>
+    <div class="live-indicator" id="connectionStatus"><i class="live-dot"></i><span>Connecting</span></div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" aria-label="Main navigation">
+      <div class="nav-caption">OVERVIEW</div>
+      <button class="nav-item active" data-page="dashboard"><span class="nav-glyph">D</span><span class="nav-label">Dashboard</span></button>
+      <div class="nav-caption">MONITOR</div>
+      <button class="nav-item" data-page="processes"><span class="nav-glyph">P</span><span class="nav-label">Processes</span></button>
+      <button class="nav-item" data-page="search"><span class="nav-glyph">F</span><span class="nav-label">Search</span></button>
+      <div class="nav-caption">SYSTEM</div>
+      <button class="nav-item" data-page="storage"><span class="nav-glyph">S</span><span class="nav-label">Storage</span></button>
+      <button class="nav-item" data-page="activity"><span class="nav-glyph">A</span><span class="nav-label">Activity</span></button>
+      <button class="nav-item" data-page="terminal"><span class="nav-glyph">&gt;_</span><span class="nav-label">Terminal</span></button>
+      <div class="nav-caption">PREFERENCES</div>
+      <button class="nav-item" data-page="settings"><span class="nav-glyph">C</span><span class="nav-label">Settings</span></button>
+      <div class="sidebar-footer"><strong>LOCAL SESSION</strong><span>● &nbsp;This device only</span></div>
+    </aside>
+
+    <main>
+      <section class="page active" id="page-dashboard" aria-labelledby="dashboardTitle">
+        <div class="page-head">
+          <div><div class="eyebrow">SYSTEM OVERVIEW</div><h1 id="dashboardTitle">Good to have you back.</h1><p class="subtitle">Your machine, in focus. Live data stays on this device.</p></div>
+          <div class="actions"><button class="button" data-action="fullscreen">⛶ &nbsp;Full screen</button><button class="button primary" data-action="refresh">Refresh snapshot</button></div>
+        </div>
+        <div class="metric-grid">
+          <article class="card metric" style="--metric-color:var(--accent)"><div class="metric-label">Running processes</div><div class="metric-value accent" id="processCount">—</div><div class="metric-foot">Discovered locally</div></article>
+          <article class="card metric" style="--metric-color:var(--green)"><div class="metric-label">CPU utilization</div><div class="metric-value green" id="cpuValue">—</div><div class="metric-foot" id="cpuFoot">Total system load</div></article>
+          <article class="card metric" style="--metric-color:var(--amber)"><div class="metric-label">Memory in use</div><div class="metric-value amber" id="memoryValue">—</div><div class="metric-foot" id="memoryFoot">Waiting for system snapshot</div></article>
+          <article class="card metric"><div class="metric-label">System uptime</div><div class="metric-value" id="uptimeValue">—</div><div class="metric-foot" id="deviceName">Local device</div></article>
+        </div>
+        <div class="split">
+          <article class="card panel">
+            <div class="panel-head"><div><div class="panel-title">CPU activity</div><div class="panel-note">Recent local samples</div></div><span class="status-pill">LIVE</span></div>
+            <div class="chart-wrap"><canvas id="cpuChart" aria-label="CPU utilization history chart"></canvas></div>
+          </article>
+          <article class="card panel">
+            <div class="panel-head"><div><div class="panel-title">Memory &amp; volumes</div><div class="panel-note">Capacity at a glance</div></div><button class="button small" data-page="storage">Storage</button></div>
+            <div class="memory-overview"><div class="ring" id="memoryRing"><strong id="memoryRingLabel">—</strong></div><div class="memory-numbers"><div>In use<br><strong id="memoryUsed">—</strong></div><div>Available total<br><strong id="memoryTotal">—</strong></div></div></div>
+            <div class="volume-mini" id="volumeMini"></div>
+          </article>
+        </div>
+        <article class="card table-card">
+          <div class="panel-head"><div><div class="panel-title">Most active processes</div><div class="panel-note">Sorted by current CPU activity</div></div><button class="button small" data-page="processes">Explore all &nbsp;→</button></div>
+          <div class="table-wrap"><table><thead><tr><th>PROCESS</th><th>PID</th><th>USER</th><th>CPU</th><th>MEMORY</th><th>STATUS</th></tr></thead><tbody id="dashboardRows"></tbody></table></div>
+        </article>
+      </section>
+
+      <section class="page" id="page-processes">
+        <div class="page-head"><div><div class="eyebrow">LIVE MONITOR</div><h1>Processes</h1><p class="subtitle">Filter, sort, and inspect what is running right now.</p></div><div class="actions"><button class="button" data-action="export">Export CSV</button><button class="button primary" data-action="refresh">Refresh</button></div></div>
+        <div class="toolbar"><input class="input" id="processFilter" type="search" placeholder="Filter by process, PID, or user…"><select class="select" id="statusFilter" aria-label="Filter by status"><option value="">All statuses</option></select><span class="panel-note" id="processSummary">— processes</span></div>
+        <article class="card table-card"><div class="table-wrap"><table><thead><tr><th><button data-sort="name">PROCESS ↕</button></th><th><button data-sort="pid">PID ↕</button></th><th><button data-sort="username">USER ↕</button></th><th><button data-sort="cpu">CPU ↕</button></th><th><button data-sort="memory">MEMORY ↕</button></th><th><button data-sort="status">STATUS ↕</button></th></tr></thead><tbody id="processRows"></tbody></table><div class="empty-state hidden" id="processEmpty">No processes match these filters.</div></div><div class="table-footer"><span id="pageSummary">—</span><div class="pager"><button class="button small" id="previousPage">Previous</button><button class="button small" id="nextPage">Next</button></div></div></article>
+      </section>
+
+      <section class="page" id="page-search">
+        <div class="page-head"><div><div class="eyebrow">QUICK FIND</div><h1>Search processes</h1><p class="subtitle">Instantly match a process name, PID, or user account.</p></div></div>
+        <div class="toolbar"><input class="input" id="searchPageFilter" type="search" placeholder="Start typing to search…" autofocus><span class="panel-note" id="searchSummary">Searches the current local snapshot</span></div>
+        <article class="card table-card"><div class="table-wrap"><table><thead><tr><th>PROCESS</th><th>PID</th><th>USER</th><th>CPU</th><th>MEMORY</th><th>STATUS</th></tr></thead><tbody id="searchRows"></tbody></table><div class="empty-state" id="searchEmpty">Enter a name, PID, or account to begin.</div></div></article>
+      </section>
+
+      <section class="page" id="page-storage">
+        <div class="page-head"><div><div class="eyebrow">DISK INSIGHTS</div><h1>Storage</h1><p class="subtitle">Space usage for mounted local volumes.</p></div><button class="button" data-action="refresh">Refresh snapshot</button></div>
+        <div class="storage-grid" id="storageGrid"></div>
+      </section>
+
+      <section class="page" id="page-activity">
+        <div class="page-head"><div><div class="eyebrow">SESSION HISTORY</div><h1>Activity</h1><p class="subtitle">A temporary timeline kept in this browser session.</p></div><button class="button" data-action="clear-activity">Clear activity</button></div>
+        <article class="card panel"><div class="activity-list" id="activityList"></div></article>
+      </section>
+
+      <section class="page" id="page-terminal">
+        <div class="page-head"><div><div class="eyebrow">SAFE LOCAL CONSOLE</div><h1>Terminal</h1><p class="subtitle">Read-only shortcuts for this dashboard; no shell commands are executed.</p></div></div>
+        <div class="terminal"><div class="terminal-output" id="terminalOutput">ProcXFind Local Console 1.0
+This is a safe dashboard console, not an operating-system shell.
+Type "help" to see available commands.
+</div><form class="terminal-prompt" id="terminalForm"><span>local@procxfind:~$</span><input id="terminalInput" autocomplete="off" spellcheck="false" aria-label="Enter a safe dashboard command"></form></div>
+      </section>
+
+      <section class="page" id="page-settings">
+        <div class="page-head"><div><div class="eyebrow">YOUR WORKSPACE</div><h1>Settings</h1><p class="subtitle">Personalize this local dashboard.</p></div></div>
+        <article class="card panel">
+          <div class="panel-title">Monitoring</div>
+          <div class="setting-row"><div><div class="setting-name">Automatic refresh</div><div class="setting-detail">Refresh the local snapshot in the background.</div></div><button class="toggle" id="autoRefreshToggle" role="switch" aria-checked="true" aria-label="Automatic refresh"></button></div>
+          <div class="setting-row"><div><div class="setting-name">Refresh interval</div><div class="setting-detail">Choose how often the snapshot updates.</div></div><select class="select" id="refreshInterval"><option value="3">3 seconds</option><option value="5" selected>5 seconds</option><option value="10">10 seconds</option><option value="30">30 seconds</option></select></div>
+        </article>
+        <article class="card panel" style="margin-top:14px">
+          <div class="panel-title">Appearance &amp; privacy</div>
+          <div class="setting-row"><div><div class="setting-name">Color theme</div><div class="setting-detail">Your preference is saved in this browser.</div></div><button class="button" id="themeToggle">Switch to light theme</button></div>
+          <div class="setting-row"><div><div class="setting-name">Local-only server</div><div class="setting-detail">HTTP is bound to 127.0.0.1. Other devices cannot access this dashboard.</div></div><span class="status-pill">LOOPBACK</span></div>
+          <div class="setting-row"><div><div class="setting-name">Keyboard shortcuts</div><div class="setting-detail">Ctrl+K command palette · Ctrl+Shift+F full screen · Esc close overlays</div></div><button class="button small" data-action="palette">View commands</button></div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <footer class="taskbar">
+    <button class="task-button" id="startButton" title="Open Start menu" aria-label="Open Start menu">⊞</button>
+    <div class="task-divider"></div>
+    <button class="task-button" data-page="dashboard" title="Dashboard">D</button>
+    <button class="task-button" data-page="processes" title="Processes">P</button>
+    <button class="task-button" data-page="terminal" title="Safe terminal">›_</button>
+    <span class="task-title" id="taskTitle">Dashboard</span>
+    <div class="task-spacer"></div>
+    <button class="task-button" id="taskSearch" title="Search processes">⌕</button>
+    <div class="task-clock"><strong id="clockTime">--:--</strong><span id="clockDate">Loading date</span></div>
+  </footer>
+
+  <div class="floating-menu hidden" id="startMenu" role="dialog" aria-label="Start menu">
+    <div class="menu-top"><strong>Start</strong><span class="panel-note">Your local workspace</span></div>
+    <input class="input" id="startSearch" type="search" placeholder="Find an app or page…">
+    <div class="menu-apps" id="menuApps">
+      <button class="menu-app" data-page="dashboard"><span class="menu-icon">D</span>Dashboard</button>
+      <button class="menu-app" data-page="processes"><span class="menu-icon">P</span>Processes</button>
+      <button class="menu-app" data-page="search"><span class="menu-icon">F</span>Search</button>
+      <button class="menu-app" data-page="storage"><span class="menu-icon">S</span>Storage</button>
+      <button class="menu-app" data-page="activity"><span class="menu-icon">A</span>Activity</button>
+      <button class="menu-app" data-page="terminal"><span class="menu-icon">&gt;_</span>Terminal</button>
+      <button class="menu-app" data-page="settings"><span class="menu-icon">C</span>Settings</button>
+    </div>
+    <div class="menu-top"><span class="panel-note">Pinned pages</span><span class="panel-note">ProcXFind</span></div>
+  </div>
+
+  <div class="palette-backdrop hidden" id="paletteBackdrop">
+    <div class="palette" role="dialog" aria-modal="true" aria-label="Command palette">
+      <input id="paletteInput" type="search" placeholder="Type a command or page name…" autocomplete="off">
+      <div class="command-list" id="commandList">
+        <button class="command" data-command="page:dashboard"><span>Go to Dashboard</span><small>Navigation</small></button>
+        <button class="command" data-command="page:processes"><span>Open Processes</span><small>Navigation</small></button>
+        <button class="command" data-command="page:search"><span>Search processes</span><small>Navigation</small></button>
+        <button class="command" data-command="page:storage"><span>Open Storage</span><small>Navigation</small></button>
+        <button class="command" data-command="page:activity"><span>View Activity</span><small>Navigation</small></button>
+        <button class="command" data-command="page:terminal"><span>Open safe terminal</span><small>Navigation</small></button>
+        <button class="command" data-command="refresh"><span>Refresh system snapshot</span><small>System</small></button>
+        <button class="command" data-command="theme"><span>Toggle color theme</span><small>Appearance</small></button>
+        <button class="command" data-command="fullscreen"><span>Toggle full screen</span><small>Window</small></button>
+        <button class="command" data-command="start"><span>Open Start menu</span><small>Workspace</small></button>
+      </div>
+    </div>
+  </div>
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+  <dialog id="processDialog"><div class="menu-top"><div><div class="eyebrow">PROCESS DETAILS</div><h2 id="detailName" style="margin:5px 0 0">Process</h2></div><button class="icon-button" id="closeDetails" aria-label="Close details">×</button></div><div class="detail-grid" id="detailGrid"></div><div class="panel-note">Read-only details from the latest local snapshot.</div></dialog>
+
+  <script>
+    (() => {
+      "use strict";
+      const $ = (selector, scope = document) => scope.querySelector(selector);
+      const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
+      const pageNames = {dashboard:"Dashboard",processes:"Processes",search:"Search",storage:"Storage",activity:"Activity",terminal:"Terminal",settings:"Settings"};
+      const state = {
+        snapshot: null, page: "dashboard", filter: "", search: "", status: "",
+        sortKey: "cpu", sortDirection: -1, currentPage: 0, pageSize: 15,
+        cpuHistory: [], activity: [], autoRefresh: true, refreshTimer: null,
+        refreshInterval: 5, busy: false
+      };
+
+      function bytes(value) {
+        let number = Number(value) || 0;
+        for (const unit of ["B","KB","MB","GB","TB"]) {
+          if (number < 1024 || unit === "TB") return `${number.toFixed(unit === "B" ? 0 : 1)} ${unit}`;
+          number /= 1024;
+        }
+        return `${number.toFixed(1)} TB`;
+      }
+      function duration(seconds) {
+        const value = Math.max(0, Math.floor(Number(seconds) || 0));
+        const days = Math.floor(value / 86400), hours = Math.floor(value % 86400 / 3600);
+        const minutes = Math.floor(value % 3600 / 60);
+        return days ? `${days}d ${hours}h` : `${hours}h ${minutes}m`;
+      }
+      function recordActivity(message) {
+        state.activity.unshift({message, time: new Date()});
+        state.activity = state.activity.slice(0, 50);
+        renderActivity();
+      }
+      function toast(message, error = false) {
+        const item = document.createElement("div");
+        item.className = "toast";
+        item.textContent = message;
+        if (error) item.style.borderColor = "var(--red)";
+        $("#toastStack").append(item);
+        setTimeout(() => item.remove(), 3600);
+      }
+      function setConnection(connected, label) {
+        const box = $("#connectionStatus");
+        box.querySelector("span").textContent = label;
+        box.querySelector(".live-dot").style.background = connected ? "var(--green)" : "var(--red)";
+      }
+      async function refreshSnapshot(notify = false) {
+        if (state.busy) return;
+        state.busy = true;
+        try {
+          const response = await fetch("/api/snapshot", {cache:"no-store",headers:{"Accept":"application/json"}});
+          if (!response.ok) throw new Error(`Snapshot request failed (${response.status})`);
+          const snapshot = await response.json();
+          state.snapshot = snapshot;
+          state.cpuHistory.push(Number(snapshot.cpu_percent) || 0);
+          state.cpuHistory = state.cpuHistory.slice(-40);
+          renderSnapshot();
+          setConnection(true, "Local · live");
+          if (notify) {
+            recordActivity("Refreshed the system snapshot");
+            toast("System snapshot refreshed");
+          }
+        } catch (error) {
+          setConnection(false, "Disconnected");
+          if (notify) toast(error.message || "Could not reach the local server", true);
+        } finally {
+          state.busy = false;
+        }
+      }
+      function renderSnapshot() {
+        if (!state.snapshot) return;
+        const data = state.snapshot, memory = data.memory || {};
+        updateStatusOptions(data.processes || []);
+        $("#processCount").textContent = data.process_count ?? 0;
+        $("#cpuValue").textContent = `${Number(data.cpu_percent || 0).toFixed(0)}%`;
+        $("#cpuFoot").textContent = `${Number(data.cpu_percent || 0).toFixed(1)}% total processor load`;
+        $("#memoryValue").textContent = `${Number(memory.percent || 0).toFixed(0)}%`;
+        $("#memoryFoot").textContent = `${bytes(memory.used)} of ${bytes(memory.total)}`;
+        $("#memoryRingLabel").textContent = `${Number(memory.percent || 0).toFixed(0)}%`;
+        $("#memoryRing").style.setProperty("--memory-angle", `${Math.min(100, Number(memory.percent || 0)) * 3.6}deg`);
+        $("#memoryUsed").textContent = bytes(memory.used);
+        $("#memoryTotal").textContent = bytes(memory.total);
+        $("#uptimeValue").textContent = duration(data.uptime_seconds);
+        $("#deviceName").textContent = data.hostname || "Local device";
+        renderVolumes(data.volumes || []);
+        renderProcessViews();
+        drawChart();
+        updateClock();
+        $("#taskTitle").textContent = pageNames[state.page] || "Dashboard";
+      }
+      function updateStatusOptions(processes) {
+        const select=$("#statusFilter"), current=state.status;
+        const statuses=[...new Set(processes.map(process=>String(process.status || "").toLocaleLowerCase()).filter(Boolean))].sort();
+        select.replaceChildren(new Option("All statuses",""));
+        for(const status of statuses) select.add(new Option(status[0].toUpperCase()+status.slice(1),status));
+        select.value=current;
+        if(select.value!==current) state.status="";
+      }
+      function makeProcessRow(process) {
+        const row = document.createElement("tr");
+        row.tabIndex = 0;
+        const name = document.createElement("td");
+        const identity = document.createElement("div");
+        identity.className = "proc-name";
+        const icon = document.createElement("span");
+        icon.className = "proc-icon";
+        icon.textContent = (process.name || "?").slice(0, 1).toUpperCase();
+        const label = document.createElement("span");
+        label.textContent = process.name || "Unknown process";
+        identity.append(icon, label);
+        name.append(identity);
+        row.append(name);
+        for (const value of [
+          process.pid ?? "—",
+          process.username || "—",
+          `${Number(process.cpu || 0).toFixed(1)}%`,
+          bytes(process.memory || 0)
+        ]) {
+          const cell = document.createElement("td");
+          cell.textContent = value;
+          row.append(cell);
+        }
+        const statusCell = document.createElement("td");
+        const badge = document.createElement("span");
+        badge.className = "status-pill";
+        badge.textContent = process.status || "unknown";
+        statusCell.append(badge);
+        row.append(statusCell);
+        row.addEventListener("click", () => showDetails(process));
+        row.addEventListener("keydown", event => {
+          if (event.key === "Enter" || event.key === " ") { event.preventDefault(); showDetails(process); }
+        });
+        return row;
+      }
+      function sortedProcesses(processes) {
+        return [...processes].sort((a,b) => {
+          const left = a[state.sortKey] ?? "", right = b[state.sortKey] ?? "";
+          const compared = typeof left === "number" && typeof right === "number"
+            ? left - right : String(left).localeCompare(String(right), undefined, {numeric:true,sensitivity:"base"});
+          return compared * state.sortDirection;
+        });
+      }
+      function filteredProcesses(query, status) {
+        const processes = state.snapshot?.processes || [];
+        const needle = query.trim().toLocaleLowerCase();
+        return sortedProcesses(processes.filter(process => {
+          const matchesText = !needle || [process.name, process.pid, process.username]
+            .some(value => String(value ?? "").toLocaleLowerCase().includes(needle));
+          const matchesStatus = !status || String(process.status || "").toLocaleLowerCase() === status;
+          return matchesText && matchesStatus;
+        }));
+      }
+      function fillTable(tableId, processes) {
+        const body = document.getElementById(tableId);
+        const fragment = document.createDocumentFragment();
+        for (const process of processes) fragment.append(makeProcessRow(process));
+        body.replaceChildren(fragment);
+      }
+      function renderProcessViews() {
+        if (!state.snapshot) return;
+        const all = state.snapshot.processes || [];
+        const sorted = sortedProcesses(all);
+        fillTable("dashboardRows", sorted.slice(0, 7));
+        const matches = filteredProcesses(state.filter, state.status);
+        $("#processSummary").textContent = `${matches.length} of ${all.length} processes`;
+        const maxPage = Math.max(0, Math.ceil(matches.length / state.pageSize) - 1);
+        state.currentPage = Math.min(state.currentPage, maxPage);
+        const start = state.currentPage * state.pageSize;
+        fillTable("processRows", matches.slice(start, start + state.pageSize));
+        $("#processEmpty").classList.toggle("hidden", matches.length > 0);
+        $("#pageSummary").textContent = matches.length
+          ? `Showing ${start + 1}–${Math.min(start + state.pageSize, matches.length)} of ${matches.length}`
+          : "No results";
+        $("#previousPage").disabled = state.currentPage === 0;
+        $("#nextPage").disabled = state.currentPage >= maxPage;
+        const searchMatches = state.search ? filteredProcesses(state.search, "") : [];
+        fillTable("searchRows", searchMatches.slice(0, 100));
+        $("#searchEmpty").classList.toggle("hidden", searchMatches.length > 0);
+        $("#searchSummary").textContent = state.search
+          ? `${searchMatches.length} matching processes`
+          : "Searches the current local snapshot";
+      }
+      function renderVolumes(volumes) {
+        const mini = $("#volumeMini"), grid = $("#storageGrid");
+        mini.replaceChildren();
+        grid.replaceChildren();
+        if (!volumes.length) {
+          const note = document.createElement("div");
+          note.className = "empty-state";
+          note.textContent = "No accessible mounted volumes were found.";
+          grid.append(note);
+          return;
+        }
+        for (const volume of volumes) {
+          const total = Number(volume.total) || 0, used = Number(volume.used) || 0;
+          const percent = total ? Math.min(100, used / total * 100) : 0;
+          const row = document.createElement("div");
+          row.className = "volume-line";
+          const label = document.createElement("strong");
+          label.textContent = volume.device || volume.mountpoint || "Disk";
+          const bar = document.createElement("span");
+          bar.className = "progress";
+          const fill = document.createElement("i");
+          fill.style.width = `${percent}%`;
+          bar.append(fill);
+          const percentLabel = document.createElement("span");
+          percentLabel.textContent = `${percent.toFixed(0)}%`;
+          row.append(label, bar, percentLabel);
+          mini.append(row);
+
+          const card = document.createElement("article");
+          card.className = "card drive-card";
+          const head = document.createElement("div");
+          head.className = "drive-head";
+          const driveName = document.createElement("div");
+          const title = document.createElement("div");
+          title.className = "drive-label";
+          title.textContent = volume.device || volume.mountpoint || "Volume";
+          const mount = document.createElement("div");
+          mount.className = "drive-mount";
+          mount.textContent = volume.mountpoint || "Mounted volume";
+          driveName.append(title,mount);
+          const usage = document.createElement("div");
+          usage.className = "drive-percent";
+          usage.textContent = `${percent.toFixed(0)}%`;
+          head.append(driveName,usage);
+          const progress = document.createElement("div");
+          progress.className = "progress";
+          const progressFill = document.createElement("i");
+          progressFill.style.width = `${percent}%`;
+          progress.append(progressFill);
+          const footer = document.createElement("div");
+          footer.className = "drive-usage";
+          const usedLabel = document.createElement("span");
+          usedLabel.textContent = `${bytes(used)} used`;
+          const freeLabel = document.createElement("span");
+          freeLabel.textContent = `${bytes(Math.max(0,total-used))} free`;
+          footer.append(usedLabel,freeLabel);
+          card.append(head,progress,footer);
+          grid.append(card);
+        }
+      }
+      function drawChart() {
+        const canvas = $("#cpuChart"), rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const ratio = window.devicePixelRatio || 1;
+        canvas.width = Math.round(rect.width * ratio);
+        canvas.height = Math.round(rect.height * ratio);
+        const context = canvas.getContext("2d");
+        context.scale(ratio,ratio);
+        const width = rect.width, height = rect.height, values = state.cpuHistory;
+        const style = getComputedStyle(document.documentElement);
+        const gridColor = style.getPropertyValue("--line").trim();
+        const accent = style.getPropertyValue("--accent").trim();
+        context.clearRect(0,0,width,height);
+        context.strokeStyle = gridColor;
+        context.lineWidth = 1;
+        context.font = "10px Segoe UI, sans-serif";
+        context.fillStyle = style.getPropertyValue("--muted").trim();
+        for (let i=0;i<4;i++) {
+          const y = 12 + i * (height-28) / 3;
+          context.beginPath(); context.moveTo(30,y); context.lineTo(width,y); context.stroke();
+          context.fillText(`${100-i*33}%`,0,y+3);
+        }
+        if (!values.length) return;
+        const points = values.map((value,index) => ({
+          x: 32 + index * (width-40) / Math.max(1,values.length-1),
+          y: 7 + (height-24) * (1 - Math.min(100,Math.max(0,value))/100)
+        }));
+        const gradient = context.createLinearGradient(0,0,0,height);
+        gradient.addColorStop(0,accent+"55"); gradient.addColorStop(1,accent+"00");
+        context.beginPath();
+        context.moveTo(points[0].x,height-14);
+        for (const point of points) context.lineTo(point.x,point.y);
+        context.lineTo(points[points.length-1].x,height-14);
+        context.closePath(); context.fillStyle=gradient; context.fill();
+        context.beginPath();
+        points.forEach((point,index) => index ? context.lineTo(point.x,point.y) : context.moveTo(point.x,point.y));
+        context.strokeStyle=accent; context.lineWidth=2; context.lineJoin="round"; context.stroke();
+      }
+      function showDetails(process) {
+        $("#detailName").textContent = process.name || "Unknown process";
+        const values = [
+          ["Process ID",process.pid],["Account",process.username || "Unavailable"],
+          ["CPU",`${Number(process.cpu || 0).toFixed(1)}%`],["Memory",bytes(process.memory || 0)],
+          ["Status",process.status || "Unknown"],["Snapshot",state.snapshot?.updated_at || "Just now"]
+        ];
+        const grid = $("#detailGrid");
+        grid.replaceChildren();
+        for (const [label,value] of values) {
+          const cell = document.createElement("div"); cell.className="detail-cell";
+          const name = document.createElement("span"); name.textContent=label;
+          const content = document.createElement("strong"); content.textContent=String(value ?? "—");
+          cell.append(name,content); grid.append(cell);
+        }
+        $("#processDialog").showModal();
+      }
+      function renderActivity() {
+        const list = $("#activityList");
+        if (!state.activity.length) {
+          const empty = document.createElement("div"); empty.className="empty-state";
+          empty.textContent="Your browser-session activity will appear here.";
+          list.replaceChildren(empty); return;
+        }
+        const fragment=document.createDocumentFragment();
+        for (const event of state.activity) {
+          const row=document.createElement("div"); row.className="activity-item";
+          const mark=document.createElement("i"); mark.className="activity-mark";
+          const message=document.createElement("div"); message.className="activity-message"; message.textContent=event.message;
+          const time=document.createElement("time"); time.className="activity-time"; time.textContent=event.time.toLocaleTimeString();
+          row.append(mark,message,time); fragment.append(row);
+        }
+        list.replaceChildren(fragment);
+      }
+      function showPage(name, addHistory = true) {
+        if (!pageNames[name]) return;
+        state.page=name;
+        $$(".page").forEach(page => page.classList.toggle("active",page.id===`page-${name}`));
+        $$(".nav-item").forEach(button => button.classList.toggle("active",button.dataset.page===name));
+        $("#breadcrumb").innerHTML = `Overview <span aria-hidden="true">/</span> ${pageNames[name]}`;
+        $("#taskTitle").textContent=pageNames[name];
+        $("#startMenu").classList.add("hidden");
+        if (addHistory) recordActivity(`Opened ${pageNames[name]}`);
+        if (name==="dashboard") requestAnimationFrame(drawChart);
+        if (name==="search") $("#searchPageFilter").focus({preventScroll:true});
+      }
+      function toggleTheme() {
+        const root=document.documentElement;
+        const light=root.dataset.theme!=="light";
+        root.dataset.theme=light?"light":"dark";
+        localStorage.setItem("procxfind-theme",root.dataset.theme);
+        $("#themeToggle").textContent=light?"Switch to dark theme":"Switch to light theme";
+        requestAnimationFrame(drawChart);
+        recordActivity(`Switched to ${root.dataset.theme} theme`);
+      }
+      function setRefreshTimer() {
+        clearInterval(state.refreshTimer);
+        if (state.autoRefresh) state.refreshTimer=setInterval(()=>refreshSnapshot(false),state.refreshInterval*1000);
+      }
+      function updateClock() {
+        const now=new Date();
+        $("#clockTime").textContent=now.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+        $("#clockDate").textContent=now.toLocaleDateString([],{month:"short",day:"numeric"});
+      }
+      function exportCsv() {
+        const rows=filteredProcesses(state.filter,state.status);
+        const escape=value=>{
+          let text=String(value??"");
+          if(/^[=+\-@\t\r]/.test(text)) text="'"+text;
+          return `"${text.replaceAll('"','""')}"`;
+        };
+        const csv=[["Process","PID","User","CPU percent","Memory bytes","Status"],...rows.map(p=>[p.name,p.pid,p.username,p.cpu,p.memory,p.status])]
+          .map(row=>row.map(escape).join(",")).join("\r\n");
+        const url=URL.createObjectURL(new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"}));
+        const link=document.createElement("a"); link.href=url; link.download="procxfind-processes.csv";
+        link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000); toast(`Exported ${rows.length} processes`);
+      }
+      async function toggleFullscreen() {
+        try {
+          if (document.fullscreenElement) await document.exitFullscreen();
+          else await document.documentElement.requestFullscreen();
+        } catch { toast("Full screen is not available in this browser",true); }
+      }
+      function toggleStart(force) {
+        const menu=$("#startMenu");
+        const open=force ?? menu.classList.contains("hidden");
+        menu.classList.toggle("hidden",!open);
+        if(open) $("#startSearch").focus();
+      }
+      function openPalette() {
+        $("#paletteBackdrop").classList.remove("hidden");
+        $("#paletteInput").value="";
+        filterCommands("");
+        $("#paletteInput").focus();
+      }
+      function closePalette() { $("#paletteBackdrop").classList.add("hidden"); }
+      function filterCommands(query) {
+        const needle=query.toLocaleLowerCase();
+        const matches=$$(".command",$("#commandList")).filter(button=>button.textContent.toLocaleLowerCase().includes(needle));
+        $$(".command",$("#commandList")).forEach(button=>button.classList.toggle("hidden",!matches.includes(button)));
+      }
+      function runCommand(command) {
+        closePalette();
+        if(command.startsWith("page:")) showPage(command.slice(5));
+        else if(command==="refresh") refreshSnapshot(true);
+        else if(command==="theme") toggleTheme();
+        else if(command==="fullscreen") toggleFullscreen();
+        else if(command==="start") toggleStart(true);
+      }
+      function runTerminalCommand(raw) {
+        const command=raw.trim().toLocaleLowerCase();
+        const output=$("#terminalOutput");
+        let result="";
+        if(command==="help") result="Available commands:\n  help       Show this list\n  status     Show the current local snapshot\n  processes  List the five busiest process names\n  top        Alias for processes\n  clear      Clear this console\n\nNo operating-system commands are executed.";
+        else if(command==="status") {
+          const data=state.snapshot;
+          result=data?`${data.hostname} · ${data.platform}\nCPU ${data.cpu_percent}% · memory ${data.memory.percent}%\n${data.process_count} processes · uptime ${duration(data.uptime_seconds)}`
+            :"No snapshot is available yet.";
+        } else if(command==="processes"||command==="top") {
+          result=state.snapshot?.processes?.slice().sort((a,b)=>(b.cpu||0)-(a.cpu||0)).slice(0,5)
+            .map(p=>`${String(p.cpu||0).padStart(5)}%  PID ${String(p.pid).padEnd(7)} ${p.name}`).join("\n")
+            || "No process snapshot is available.";
+        } else if(command==="clear") { output.textContent=""; return; }
+        else if(command) result=`Unknown safe command: ${raw}\nType "help" for the supported commands.`;
+        output.textContent += `\n\nlocal@procxfind:~$ ${raw}\n${result}`;
+        output.scrollTop=output.scrollHeight;
+      }
+
+      $$(".nav-item,[data-page].menu-app,[data-page].task-button,[data-page].button").forEach(button=>
+        button.addEventListener("click",()=>showPage(button.dataset.page)));
+      $("#globalSearch").addEventListener("input",event=>{
+        state.filter=event.target.value; state.currentPage=0; $("#processFilter").value=state.filter; renderProcessViews();
+      });
+      $("#globalSearch").addEventListener("keydown",event=>{
+        if(event.key==="Enter") showPage("processes");
+      });
+      $("#processFilter").addEventListener("input",event=>{
+        state.filter=event.target.value; state.currentPage=0; $("#globalSearch").value=state.filter; renderProcessViews();
+      });
+      $("#searchPageFilter").addEventListener("input",event=>{state.search=event.target.value;renderProcessViews();});
+      $("#statusFilter").addEventListener("change",event=>{state.status=event.target.value;state.currentPage=0;renderProcessViews();});
+      $("#previousPage").addEventListener("click",()=>{state.currentPage=Math.max(0,state.currentPage-1);renderProcessViews();});
+      $("#nextPage").addEventListener("click",()=>{state.currentPage++;renderProcessViews();});
+      $$("[data-sort]").forEach(button=>button.addEventListener("click",()=>{
+        const key=button.dataset.sort;
+        state.sortDirection=state.sortKey===key?-state.sortDirection:(key==="name"||key==="username"||key==="status"?1:-1);
+        state.sortKey=key;renderProcessViews();
+      }));
+      $$("[data-action='refresh']").forEach(button=>button.addEventListener("click",()=>refreshSnapshot(true)));
+      $$("[data-action='export']").forEach(button=>button.addEventListener("click",exportCsv));
+      $$("[data-action='fullscreen']").forEach(button=>button.addEventListener("click",toggleFullscreen));
+      $$("[data-action='palette']").forEach(button=>button.addEventListener("click",openPalette));
+      $$("[data-action='clear-activity']").forEach(button=>button.addEventListener("click",()=>{
+        state.activity=[];renderActivity();toast("Activity cleared");
+      }));
+      $("#startButton").addEventListener("click",()=>toggleStart());
+      $("#taskSearch").addEventListener("click",()=>showPage("search"));
+      $("#startSearch").addEventListener("input",event=>{
+        const needle=event.target.value.toLocaleLowerCase();
+        $$(".menu-app").forEach(button=>button.classList.toggle("hidden",!button.textContent.toLocaleLowerCase().includes(needle)));
+      });
+      $("#paletteButton").addEventListener("click",openPalette);
+      $("#paletteInput").addEventListener("input",event=>filterCommands(event.target.value));
+      $("#paletteInput").addEventListener("keydown",event=>{
+        if(event.key==="Enter") $(".command:not(.hidden)",$("#commandList"))?.click();
+      });
+      $$(".command").forEach(button=>button.addEventListener("click",()=>runCommand(button.dataset.command)));
+      $("#paletteBackdrop").addEventListener("click",event=>{if(event.target.id==="paletteBackdrop")closePalette();});
+      $("#themeToggle").addEventListener("click",toggleTheme);
+      $("#autoRefreshToggle").addEventListener("click",event=>{
+        state.autoRefresh=!state.autoRefresh;
+        event.currentTarget.setAttribute("aria-checked",String(state.autoRefresh));
+        setRefreshTimer();toast(state.autoRefresh?"Automatic refresh enabled":"Automatic refresh paused");
+      });
+      $("#refreshInterval").addEventListener("change",event=>{
+        state.refreshInterval=Number(event.target.value);setRefreshTimer();
+        toast(`Refresh interval set to ${state.refreshInterval} seconds`);
+      });
+      $("#terminalForm").addEventListener("submit",event=>{
+        event.preventDefault();const input=$("#terminalInput");runTerminalCommand(input.value);input.value="";
+      });
+      $("#closeDetails").addEventListener("click",()=>$("#processDialog").close());
+      $("#processDialog").addEventListener("click",event=>{if(event.target===event.currentTarget)event.currentTarget.close();});
+      document.addEventListener("keydown",event=>{
+        if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){event.preventDefault();openPalette();}
+        else if(event.ctrlKey&&event.shiftKey&&event.key.toLowerCase()==="f"){event.preventDefault();toggleFullscreen();}
+        else if(event.key==="Escape"){closePalette();toggleStart(false);}
+        else if(event.key==="F5"){event.preventDefault();refreshSnapshot(true);}
+      });
+      window.addEventListener("resize",()=>requestAnimationFrame(drawChart));
+
+      const savedTheme=localStorage.getItem("procxfind-theme");
+      if(savedTheme==="light"){document.documentElement.dataset.theme="light";$("#themeToggle").textContent="Switch to dark theme";}
+      renderActivity();
+      updateClock();
+      setInterval(updateClock,15000);
+      setRefreshTimer();
+      refreshSnapshot(false);
+      fetch("/api/health",{cache:"no-store"}).then(response=>{
+        if(!response.ok)throw new Error("Local server health check failed");
+        setConnection(true,"Local · live");
+      }).catch(()=>setConnection(false,"Disconnected"));
+    })();
+  </script>
+</body>
+</html>
