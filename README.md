@@ -59,7 +59,7 @@ Built with Python and PySide6, ProcXFind aims to provide a modern, lightweight, 
 
 - Windows 10 or Windows 11 (64-bit).
 - Internet connection for initial dependency installation.
-- No manually installed Python required when using the launcher.
+- Python required when using the launcher.
 
 ## Installation & Launch
 
@@ -69,9 +69,9 @@ Built with Python and PySide6, ProcXFind aims to provide a modern, lightweight, 
 2. Open the extracted `ProcXFind` folder.
 3. Double-click:
 
-   `START.bat`
+   `ProcXFind.py`
 
-4. Wait for the initial setup to finish.
+4. Wait for the tool to finish loading.
 5. ProcXFind will launch automatically.
 
 The launcher is designed to:
@@ -108,7 +108,6 @@ python main.py
 ```text
 ProcXFind/
 │
-├── START.bat
 ├── main.py
 ├── requirements.txt
 ├── README.md
